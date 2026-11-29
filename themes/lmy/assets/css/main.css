@@ -1564,6 +1564,7 @@ content { display: block; }
   display: flex;
   gap: .72rem;
   margin: 0 0 1.4rem calc(var(--comment-depth) * 1.4rem);
+  scroll-margin-top: 2rem;
 }
 .simple-comment-avatar { width: 28px; height: 28px; margin-top: 0; border-radius: 50%; object-fit: cover; flex: none; }
 .simple-comment-avatar-initial {

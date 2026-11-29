@@ -14,7 +14,7 @@
 
 Worker `lmy-comments` 沿用此前 Twikoo 试用时创建的 `lmy-comments-trial` D1，名字里的 trial 是历史遗留，这个库存着全部正式评论，不要删除。自建评论使用 `simple_comments`、`simple_comment_votes`、`simple_banned_ips` 和 `simple_post_limits` 四张表；Twikoo 的 `comment` 表不变。建表前的云端备份保存在未纳入 Git 的 `.backups/2026-10-17-before-simple-comments.sql`。云端导入旧评论时，使用 `npx wrangler d1 execute lmy-comments-trial --remote --file .legacy-import.sql`。现有数据库新增投票表时，运行 `npx wrangler d1 execute lmy-comments-trial --remote --file migrations/002-votes.sql`。
 
-新评论默认直接显示。昵称必填，邮箱选填；昵称和填写的邮箱原文只保存在读者浏览器的 localStorage。填写邮箱时，服务把邮箱转换成 Gravatar 摘要，再保存头像地址；不填邮箱时不生成头像。评论数据保存在 D1 的 `simple_comments` 表中。每条留言允许赞成或反对，重复点击已选方向会取消，页面显示两种票相抵后的数字。浏览器会保存随机投票编号；Worker 使用 `IP_SALT` 计算编号摘要，D1 的 `simple_comment_votes` 表只保存摘要。清除浏览器数据会产生新编号，因此匿名投票无法保证一人一票。管理员登录 `/comments-admin/` 后，可直接在每条留言下回复，也可删除、恢复留言，按评论的网络编号封禁、解除封禁。网络编号由 IP 和仅存在于 Worker 配置的 `IP_SALT` 计算，评论列表不公开 IP。
+新评论默认直接显示。昵称必填，邮箱选填；昵称和填写的邮箱原文会保存在读者浏览器的 localStorage，邮箱同时保存在 D1 的 `simple_comments.email` 字段（不公开，也不随评论列表返回），仅用于发送回复邮件通知和计算 Gravatar 头像地址；不填邮箱时不生成头像、不发通知。评论数据保存在 D1 的 `simple_comments` 表中。每条留言允许赞成或反对，重复点击已选方向会取消，页面显示两种票相抵后的数字。浏览器会保存随机投票编号；Worker 使用 `IP_SALT` 计算编号摘要，D1 的 `simple_comment_votes` 表只保存摘要。清除浏览器数据会产生新编号，因此匿名投票无法保证一人一票。管理员登录 `/comments-admin/` 后，可直接在每条留言下回复，也可删除、恢复留言，按评论的网络编号封禁、解除封禁。网络编号由 IP 和仅存在于 Worker 配置的 `IP_SALT` 计算，评论列表不公开 IP。
 
 ## 导入此前的评论
 
@@ -74,6 +74,25 @@ curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
 ```
 
 可用 `curl "https://api.telegram.org/bot<TOKEN>/getWebhookInfo"` 检查状态。注意：设置 webhook 后，`getUpdates` 不再可用；如需重新查 chat id，先运行 `deleteWebhook`。
+
+## 回复邮件通知（Resend）
+
+当某条留有邮箱的评论收到新回复时（无论是网页端回复，还是作者在 Telegram 里直接回复机器人通知），Worker 会用 `ctx.waitUntil` 异步调用 Resend API 发送一封提醒邮件，包含文章标题、回复内容、原留言摘录以及直达该条回复（`#comment-<id>`）的链接。自己用同一邮箱回复自己时不会发送；未设置 `RESEND_API_KEY` 时静默跳过；发送失败只记录日志，不影响留言或回复提交。
+
+首次设置（在本目录运行）：
+
+```sh
+# 1. 给已有数据库新增 email 字段（新建库直接执行 schema.sql 即可）
+npx wrangler d1 execute lmy-comments-trial --remote --file migrations/004-reply-email.sql
+# 2. 在 Resend 验证 liangmouyin.com 域名并创建 API Key，然后写入 Worker secret
+npx wrangler secret put RESEND_API_KEY
+# 3. 可选：自定义发件人地址（默认为 梁三川 <noreply@liangmouyin.com>）
+npx wrangler secret put RESEND_FROM
+# 4. 部署
+npx wrangler deploy
+```
+
+本地测试时可以把 `RESEND_API_KEY`（以及可选的 `RESEND_FROM`）写进未纳入 Git 的 `.dev.vars`。
 
 ## 每周自动备份 D1
 

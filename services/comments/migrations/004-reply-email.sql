@@ -1,0 +1,1 @@
+ALTER TABLE simple_comments ADD COLUMN email TEXT NOT NULL DEFAULT '';

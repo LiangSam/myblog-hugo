@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 
 const PUBLIC_ORIGIN = 'https://liangmouyin.com';
+const DEFAULT_EMAIL_FROM = '梁三川 <noreply@liangmouyin.com>';
 const MAX_BODY = 2000;
 const MAX_NICKNAME = 40;
 const SESSION_MS = 12 * 60 * 60 * 1000;
@@ -141,7 +142,84 @@ async function postVote(request, env, origin) {
 }
 
 function escapeHtml(value) {
-  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function excerptText(value, limit) {
+  const chars = Array.from(String(value || '').replace(/\s+/g, ' ').trim());
+  return chars.length > limit ? `${chars.slice(0, limit).join('')}…` : chars.join('');
+}
+
+async function notifyReplyEmail(env, replyRow, parentRow, path) {
+  if (!env.RESEND_API_KEY) return;
+  const to = String(parentRow?.email || '').trim().toLowerCase();
+  if (!to || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return;
+  const replyEmail = String(replyRow?.email || '').trim().toLowerCase();
+  if (replyEmail && replyEmail === to) return;
+
+  const title = await pageTitle(path);
+  const href = `${PUBLIC_ORIGIN}${path}#comment-${replyRow.id}`;
+  const from = String(env.RESEND_FROM || DEFAULT_EMAIL_FROM).trim();
+  const subject = `你在《${title}》的留言收到了新回复`;
+  const parentExcerpt = excerptText(parentRow.body, 160);
+  const replyBody = String(replyRow.body || '').trim();
+  const authorBadge = replyRow.is_author
+    ? ' <span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:3px;background:#f3f4f6;color:#555;font-size:12px;font-weight:normal;">作者</span>'
+    : '';
+  const authorSuffix = replyRow.is_author ? '（作者）' : '';
+
+  const text = [
+    `你在《${title}》的留言收到了新回复：`,
+    '',
+    `${replyRow.nickname}${authorSuffix}：`,
+    replyBody,
+    '',
+    `你的原留言：${parentExcerpt}`,
+    '',
+    `查看完整对话：${href}`,
+    '',
+    '——',
+    '这是一封来自 liangmouyin.com 的自动通知邮件，请勿直接回复此邮件。'
+  ].join('\n');
+
+  const html = `<!doctype html>
+<html lang="zh-CN">
+<body style="margin:0;padding:24px 16px;background:#f9fafb;color:#1f2937;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:15px;line-height:1.7;">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;padding:24px;">
+    <p style="margin:0 0 16px;color:#6b7280;font-size:13px;">你在《${escapeHtml(title)}》的留言收到了新回复</p>
+    <p style="margin:0 0 8px;font-weight:600;color:#111827;">${escapeHtml(replyRow.nickname)}${authorBadge}</p>
+    <div style="margin:0 0 20px;color:#1f2937;white-space:pre-wrap;word-break:break-word;">${escapeHtml(replyBody)}</div>
+    <div style="margin:0 0 20px;padding:10px 12px;border-left:3px solid #d1d5db;background:#f9fafb;color:#6b7280;font-size:13px;">
+      <div style="margin-bottom:4px;">你的原留言：</div>
+      <div>${escapeHtml(parentExcerpt)}</div>
+    </div>
+    <p style="margin:0 0 24px;">
+      <a href="${escapeHtml(href)}" style="display:inline-block;padding:8px 16px;background:#111827;color:#ffffff;text-decoration:none;border-radius:6px;font-size:14px;">查看完整对话</a>
+    </p>
+    <p style="margin:0;padding-top:16px;border-top:1px solid #f3f4f6;color:#9ca3af;font-size:12px;">
+      这是一封来自 liangmouyin.com 的自动通知邮件，请勿直接回复此邮件。
+    </p>
+  </div>
+</body>
+</html>`;
+
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({ from, to: [to], subject, html, text }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      console.error(`Resend email error ${res.status}:`, detail.slice(0, 300));
+    }
+  } catch (error) {
+    console.error('Resend email error', error?.message || error);
+  }
 }
 
 async function telegramSend(env, payload) {
@@ -224,10 +302,10 @@ async function commentForTelegramReply(env, replyTo) {
     console.error('Telegram mapping lookup failed', error?.message || error);
   }
   if (!commentId) return null;
-  return env.DB.prepare('SELECT id, page_path FROM simple_comments WHERE id = ? AND deleted_at IS NULL').bind(commentId).first();
+  return env.DB.prepare('SELECT id, page_path, nickname, email, body FROM simple_comments WHERE id = ? AND deleted_at IS NULL').bind(commentId).first();
 }
 
-async function telegramWebhook(request, env) {
+async function telegramWebhook(request, env, ctx) {
   const ok = () => new Response('ok');
   if (!env.TELEGRAM_WEBHOOK_SECRET || !env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return new Response('not configured', { status: 404 });
   if (!await sameSecret(request.headers.get('x-telegram-bot-api-secret-token') || '', env.TELEGRAM_WEBHOOK_SECRET)) {
@@ -275,8 +353,10 @@ async function telegramWebhook(request, env) {
     }
     const now = Date.now();
     const id = crypto.randomUUID();
-    await env.DB.prepare('INSERT INTO simple_comments(id, page_path, parent_id, nickname, avatar_url, body, created_at, ip_key, is_author) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, parent.page_path, parent.id, '梁三川', '', body, now, 'telegram', 1).run();
+    const replyRow = { id, parent_id: parent.id, nickname: '梁三川', email: '', body, created_at: now, is_author: 1 };
+    await env.DB.prepare('INSERT INTO simple_comments(id, page_path, parent_id, nickname, email, avatar_url, body, created_at, ip_key, is_author) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, parent.page_path, parent.id, replyRow.nickname, '', '', body, now, 'telegram', 1).run();
+    if (parent.email && ctx) ctx.waitUntil(notifyReplyEmail(env, replyRow, parent, parent.page_path));
     await reply('已回复 ✅');
   } catch (error) {
     console.error('Telegram webhook error', error?.message || error);
@@ -298,8 +378,9 @@ async function postComment(request, env, origin, ctx) {
   if (!path || !body || body.length > MAX_BODY || (!admin && (!nickname || nickname.length > MAX_NICKNAME || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) || email.length > 254))) {
     return response({ error: '请检查昵称、邮箱格式和留言内容。' }, 400, origin);
   }
+  let parent = null;
   if (parentId) {
-    const parent = await env.DB.prepare('SELECT id FROM simple_comments WHERE id = ? AND page_path = ? AND deleted_at IS NULL').bind(parentId, path).first();
+    parent = await env.DB.prepare('SELECT id, nickname, email, body FROM simple_comments WHERE id = ? AND page_path = ? AND deleted_at IS NULL').bind(parentId, path).first();
     if (!parent) return response({ error: '要回复的留言不存在。' }, 400, origin);
   }
   const key = ipKey(request, env);
@@ -310,13 +391,18 @@ async function postComment(request, env, origin, ctx) {
     const permitted = await env.DB.prepare('INSERT INTO simple_post_limits(ip_key, last_at) VALUES(?, ?) ON CONFLICT(ip_key) DO UPDATE SET last_at = excluded.last_at WHERE simple_post_limits.last_at < ? RETURNING last_at').bind(key, now, now - 30_000).first();
     if (!permitted) return response({ error: '发送太频繁，请稍后再试。' }, 429, origin);
   }
+  const storedEmail = admin || !email ? '' : email.toLowerCase();
   const row = {
     id: crypto.randomUUID(), parent_id: parentId, nickname: admin ? '梁三川' : nickname,
+    email: storedEmail,
     avatar_url: admin || !email ? '' : avatarFor(email),
     body, created_at: now, is_author: admin ? 1 : 0
   };
-  await env.DB.prepare('INSERT INTO simple_comments(id, page_path, parent_id, nickname, avatar_url, body, created_at, ip_key, is_author) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(row.id, path, row.parent_id, row.nickname, row.avatar_url, row.body, now, key, row.is_author).run();
-  if (!admin && ctx) ctx.waitUntil(notifyTelegram(env, row, path));
+  await env.DB.prepare('INSERT INTO simple_comments(id, page_path, parent_id, nickname, email, avatar_url, body, created_at, ip_key, is_author) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(row.id, path, row.parent_id, row.nickname, row.email, row.avatar_url, row.body, now, key, row.is_author).run();
+  if (ctx) {
+    if (!admin) ctx.waitUntil(notifyTelegram(env, row, path));
+    if (parent?.email) ctx.waitUntil(notifyReplyEmail(env, row, parent, path));
+  }
   return response({ comment: publicRow(row) }, 201, origin);
 }
 
@@ -371,7 +457,7 @@ export default {
     if (request.method === 'OPTIONS') return response({}, 204, origin);
     const url = new URL(request.url);
     try {
-      if (request.method === 'POST' && url.pathname === '/telegram/webhook') return telegramWebhook(request, env);
+      if (request.method === 'POST' && url.pathname === '/telegram/webhook') return telegramWebhook(request, env, ctx);
       if (request.method === 'GET' && url.pathname === '/api/health') return response({ ok: true }, 200, origin);
       if (request.method === 'GET' && url.pathname === '/api/comments') {
         const path = pagePath(url.searchParams.get('path'));

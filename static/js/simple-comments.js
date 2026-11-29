@@ -68,6 +68,7 @@
 
   function commentNode(comment, depth) {
     const article = el('article', 'simple-comment');
+    article.id = `comment-${comment.id}`;
     article.style.setProperty('--comment-depth', Math.min(depth, 3));
     const initialAvatar = () => {
       const initial = Array.from((comment.nickname || '').trim())[0] || '?';
@@ -221,6 +222,15 @@
       if (!result.ok) throw new Error(data.error || '留言读取失败。');
       comments = data.comments;
       render();
+      if (location.hash.startsWith('#comment-')) {
+        const target = document.getElementById(location.hash.slice(1));
+        if (target) {
+          target.scrollIntoView({
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            block: 'center'
+          });
+        }
+      }
     } catch {
       list.replaceChildren(el('p', 'simple-comments-error', '留言暂时无法读取，请稍后刷新。'));
     }

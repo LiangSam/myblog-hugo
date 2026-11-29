@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS simple_comments (
   page_path TEXT NOT NULL,
   parent_id TEXT,
   nickname TEXT NOT NULL,
+  email TEXT NOT NULL DEFAULT '',
   author_url TEXT NOT NULL DEFAULT '',
   avatar_url TEXT NOT NULL DEFAULT '',
   body TEXT NOT NULL,
