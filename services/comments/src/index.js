@@ -158,46 +158,47 @@ async function notifyReplyEmail(env, replyRow, parentRow, path) {
   if (replyEmail && replyEmail === to) return;
 
   const title = await pageTitle(path);
-  const href = `${PUBLIC_ORIGIN}${path}#comment-${replyRow.id}`;
+  const pageHref = `${PUBLIC_ORIGIN}${path}`;
+  const href = `${pageHref}#comment-${replyRow.id}`;
   const from = String(env.RESEND_FROM || DEFAULT_EMAIL_FROM).trim();
   const subject = `你在《${title}》的留言收到了新回复`;
   const parentExcerpt = excerptText(parentRow.body, 160);
   const replyBody = String(replyRow.body || '').trim();
   const authorBadge = replyRow.is_author
-    ? ' <span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:3px;background:#f3f4f6;color:#555;font-size:12px;font-weight:normal;">作者</span>'
+    ? ' <span style="display:inline-block;margin:0 4px;padding:0 6px;border-radius:3px;background:#e8f0fc;color:#1c6fcf;font-size:11px;line-height:18px;vertical-align:1px;">作者</span>'
     : '';
   const authorSuffix = replyRow.is_author ? '（作者）' : '';
 
   const text = [
-    `你在《${title}》的留言收到了新回复：`,
+    `${replyRow.nickname}${authorSuffix}在《${title}》下回复了你：`,
     '',
-    `${replyRow.nickname}${authorSuffix}：`,
     replyBody,
     '',
     `你的原留言：${parentExcerpt}`,
     '',
-    `查看完整对话：${href}`,
+    `前往文章查看并回复：${href}`,
     '',
     '——',
-    '这是一封来自 liangmouyin.com 的自动通知邮件，请勿直接回复此邮件。'
+    '此邮件由系统自动发送，点击上方链接即可回到评论区回复。'
   ].join('\n');
 
   const html = `<!doctype html>
 <html lang="zh-CN">
-<body style="margin:0;padding:24px 16px;background:#f9fafb;color:#1f2937;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:15px;line-height:1.7;">
-  <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;padding:24px;">
-    <p style="margin:0 0 16px;color:#6b7280;font-size:13px;">你在《${escapeHtml(title)}》的留言收到了新回复</p>
-    <p style="margin:0 0 8px;font-weight:600;color:#111827;">${escapeHtml(replyRow.nickname)}${authorBadge}</p>
-    <div style="margin:0 0 20px;color:#1f2937;white-space:pre-wrap;word-break:break-word;">${escapeHtml(replyBody)}</div>
-    <div style="margin:0 0 20px;padding:10px 12px;border-left:3px solid #d1d5db;background:#f9fafb;color:#6b7280;font-size:13px;">
-      <div style="margin-bottom:4px;">你的原留言：</div>
-      <div>${escapeHtml(parentExcerpt)}</div>
-    </div>
-    <p style="margin:0 0 24px;">
-      <a href="${escapeHtml(href)}" style="display:inline-block;padding:8px 16px;background:#111827;color:#ffffff;text-decoration:none;border-radius:6px;font-size:14px;">查看完整对话</a>
+<body style="margin:0;padding:24px 16px;background:#f4f8fd;color:#0f1c2e;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;font-size:14.5px;line-height:1.75;">
+  <div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #ccdaee;border-radius:6px;padding:24px 26px;">
+    <p style="margin:0 0 14px;font-size:13px;color:#5a7090;">
+      <strong style="color:#0f1c2e;font-weight:600;">${escapeHtml(replyRow.nickname)}</strong>${authorBadge}
+      在 <a href="${escapeHtml(pageHref)}" style="color:#1c6fcf;text-decoration:none;border-bottom:1px solid #ccdaee;">《${escapeHtml(title)}》</a> 下回复了你：
     </p>
-    <p style="margin:0;padding-top:16px;border-top:1px solid #f3f4f6;color:#9ca3af;font-size:12px;">
-      这是一封来自 liangmouyin.com 的自动通知邮件，请勿直接回复此邮件。
+    <div style="margin:0 0 18px;color:#0f1c2e;font-size:15px;white-space:pre-wrap;word-break:break-word;">${escapeHtml(replyBody)}</div>
+    <div style="margin:0 0 20px;padding:2px 0 2px 12px;border-left:2px solid #d8a125;color:#5a7090;font-size:13px;line-height:1.65;">
+      你的原留言：${escapeHtml(parentExcerpt)}
+    </div>
+    <p style="margin:0 0 18px;">
+      <a href="${escapeHtml(href)}" style="color:#1c6fcf;text-decoration:none;font-size:14px;font-weight:500;">前往文章查看并回复 →</a>
+    </p>
+    <p style="margin:0;padding-top:14px;border-top:1px solid #e8f0fc;color:#7a8da8;font-size:12px;line-height:1.5;">
+      此邮件由系统自动发送，点击上方链接即可回到评论区回复。
     </p>
   </div>
 </body>
