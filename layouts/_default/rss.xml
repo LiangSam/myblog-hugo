@@ -15,8 +15,8 @@
     {{ $pages := .Pages }}
     
     {{ if .IsHome }}
-      {{/* 核心修改：只选择 section 为 blog 的正规文章，排除 About/Search 等页面 */}}
-      {{ $pages = where .Site.RegularPages "Section" "blog" }}
+      {{/* 核心修改：只选择 section 为 blog 的正规文章，排除 About/Search 等页面及加密文章 */}}
+      {{ $pages = where (where .Site.RegularPages "Section" "blog") ".Params.encrypted" "ne" true }}
     {{ end }}
 
     {{/* 将显示篇数从 15 提高到 50，让订阅源更充实 */}}

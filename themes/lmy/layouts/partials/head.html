@@ -60,14 +60,18 @@
 {{- if and .IsPage (eq .Section "notes") }}{{ $title = printf "Sparks · %s" (.Date.Format "2006-01-02") }}{{ end -}}
 <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ $title }} | {{ .Site.Title }}{{ end }}</title>
 {{- $desc := .Site.Params.description -}}
-{{- with .Description }}{{ $desc = . }}{{ else }}{{ if .IsPage }}{{ with .Summary | plainify | htmlUnescape | strings.TrimSpace }}{{ $desc = . | replaceRE `\s+` " " | truncate 120 }}{{ end }}{{ end }}{{ end -}}
+{{- if .Params.encrypted -}}
+  {{- $desc = "这是一篇加密文章，输入密码后查看。" -}}
+{{- else -}}
+  {{- with .Description }}{{ $desc = . }}{{ else }}{{ if .IsPage }}{{ with .Summary | plainify | htmlUnescape | strings.TrimSpace }}{{ $desc = . | replaceRE `\s+` " " | truncate 120 }}{{ end }}{{ end }}{{ end -}}
+{{- end -}}
 {{- $image := "images/favicon.png" | absURL -}}
 {{- $hasCover := false -}}
-{{- with .Params.images }}{{ $image = index . 0 | absURL }}{{ $hasCover = true }}{{ else }}{{ if .IsPage }}{{ with findRESubmatch `<img[^>]+src="([^"]+)"` .Content 1 }}{{ $image = index (index . 0) 1 | absURL }}{{ $hasCover = true }}{{ end }}{{ end }}{{ end -}}
+{{- with .Params.images }}{{ $image = index . 0 | absURL }}{{ $hasCover = true }}{{ else }}{{ if and .IsPage (not .Params.encrypted) }}{{ with findRESubmatch `<img[^>]+src="([^"]+)"` .Content 1 }}{{ $image = index (index . 0) 1 | absURL }}{{ $hasCover = true }}{{ end }}{{ end }}{{ end -}}
 <meta name="description" content="{{ $desc }}" />
 {{ with .Site.Params.favicon }}<link rel="icon" href="{{ . | relURL }}" />{{ end }}
 <link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }}" href="{{ "/index.xml" | relURL }}" />
-<meta name="robots" content="index, follow" />
+<meta name="robots" content="{{ if .Params.encrypted }}noindex, nofollow{{ else }}index, follow{{ end }}" />
 <meta name="author" content="{{ .Site.Params.author }}" />
 {{ with .Permalink }}<link rel="canonical" href="{{ . }}" />{{ end }}
 <meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}" />
