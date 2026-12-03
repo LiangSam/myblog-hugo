@@ -1,0 +1,8 @@
+{{- $title := .Get 0 | default "展开查看" -}}
+{{- $open := eq (.Get 1) "open" -}}
+<details class="fold-block"{{ if $open }} open{{ end }}>
+  <summary class="fold-summary">{{ $title }}</summary>
+  <div class="fold-body">
+    {{ .Inner | .Page.RenderString (dict "display" "block") }}
+  </div>
+</details>
