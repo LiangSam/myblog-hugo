@@ -94,7 +94,7 @@
 
     if (!query) {
       suggestions.hidden = false;
-      resultsBox.innerHTML = '';
+      resultsBox.replaceChildren();
       return;
     }
     suggestions.hidden = true;
