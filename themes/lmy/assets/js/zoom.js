@@ -25,7 +25,7 @@
   }
 
   function mark(img) {
-    if (img.closest('a') || !img.naturalWidth) return;
+    if (img.closest('a') || img.hasAttribute('data-no-zoom') || !img.naturalWidth) return;
     img.classList.toggle('is-zoomable', target(img).s > 1.15);
   }
 

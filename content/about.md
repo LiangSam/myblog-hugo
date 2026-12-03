@@ -43,3 +43,9 @@ title = "About"
 如果你想和我聊聊，或者只是路过打个招呼，欢迎直接在下方评论、去[留言板](/guestbook/)坐坐，或通过这些地方找到我：
 
 - [即刻](https://okjk.co/0P62E1) · [微博](https://weibo.com/u/2774785564) · [Telegram](https://t.me/liangmouyin) · [邮箱](mailto:hello@liangmouyin.com)
+
+## 请我喝杯咖啡 {#coffee}
+
+如果你在这里读到过喜欢的内容，或用过我折腾的小工具，欢迎请我喝杯咖啡。
+
+{{< reward >}}

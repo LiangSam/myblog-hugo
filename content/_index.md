@@ -13,4 +13,4 @@ title = "Home"
 
 我的小工具：[小书签](/bookmarklets/) · [牌间](https://tarot.liangmouyin.com) · [深港天气看板](https://weather.liangmouyin.com) · [绍宋舆图](https://shaosong.liangmouyin.com)
 
-联系与订阅：[即刻](https://okjk.co/0P62E1) · [微博](https://weibo.com/u/2774785564) · [Telegram](https://t.me/liangmouyin) · [写信给我](mailto:hello@liangmouyin.com) · [RSS](/index.xml)
+联系与订阅：[即刻](https://okjk.co/0P62E1) · [微博](https://weibo.com/u/2774785564) · [Telegram](https://t.me/liangmouyin) · [写信给我](mailto:hello@liangmouyin.com) · [RSS](/index.xml) · [赞赏](/about/#coffee)
