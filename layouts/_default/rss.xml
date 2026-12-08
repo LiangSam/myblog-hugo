@@ -34,7 +34,8 @@
       {{- end }}
       <pubDate>{{ $pub.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
       <guid>{{ .Permalink }}</guid>
-      <description>{{ .Content | html }}</description>
+      {{- $footer := printf `<hr><p>本文首发于<a href="%s">%s的博客</a>，如需讨论可到<a href="%s">原文留言</a>。</p>` .Site.BaseURL .Site.Title .Permalink -}}
+      <description>{{ printf "%s%s" .Content $footer | html }}</description>
     </item>
     {{ end }}
   </channel>
