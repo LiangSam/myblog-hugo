@@ -804,6 +804,96 @@ main[tabindex="-1"]:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) {
   .zoom-overlay, .zoom-image { transition: none; }
 }
+
+/* === Horizontal Filmstrip Gallery (gallery shortcode) === */
+.gallery-wrap {
+  margin: 1.5rem 0;
+}
+.gallery-track {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+.gallery-track::-webkit-scrollbar { display: none; }
+.gallery-track > p { display: contents; }
+.gallery-track figure {
+  flex: 0 0 auto;
+  max-width: 84%;
+  scroll-snap-align: start;
+  margin: 0;
+}
+.gallery-track img {
+  height: clamp(240px, 58vw, 310px);
+  width: auto;
+  max-width: 100%;
+  object-fit: cover;
+  border-radius: var(--radius);
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
+}
+.gallery-track figcaption {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  margin-top: 0.4rem;
+  text-align: left;
+  line-height: 1.45;
+}
+.gallery-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.6rem;
+}
+.gallery-controls[hidden] { display: none; }
+.gallery-status {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+.gallery-status::before {
+  content: attr(data-label);
+}
+.gallery-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.gallery-btn {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-soft);
+  font-size: 1rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+.gallery-btn:hover:not(:disabled) {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+  background: var(--color-bg-soft);
+}
+.gallery-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+@media print {
+  .gallery-track { overflow: visible; flex-wrap: wrap; }
+  .gallery-controls { display: none !important; }
+}
 .post-content figure { margin: 1.5rem 0; }
 .post-content figure figcaption {
   text-align: center;

@@ -1,0 +1,12 @@
+<div class="gallery-wrap" data-gallery>
+  <div class="gallery-track" tabindex="0" role="region" aria-label="横向图片画廊">
+    {{ .Inner | .Page.RenderString (dict "display" "block") | replaceRE ` loading="lazy"` "" | safeHTML }}
+  </div>
+  <div class="gallery-controls">
+    <span class="gallery-status" data-label="" aria-live="polite"></span>
+    <div class="gallery-nav">
+      <button type="button" class="gallery-btn gallery-prev" aria-label="上一张" disabled>‹</button>
+      <button type="button" class="gallery-btn gallery-next" aria-label="下一张">›</button>
+    </div>
+  </div>
+</div>

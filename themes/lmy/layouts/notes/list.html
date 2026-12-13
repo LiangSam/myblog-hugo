@@ -119,9 +119,17 @@
 {{ end }}
 
 {{ $hasSparkImg := false }}
-{{ range $notes }}{{ if strings.Contains .Content "<img" }}{{ $hasSparkImg = true }}{{ end }}{{ end }}
+{{ $hasSparkGallery := false }}
+{{ range $notes }}
+  {{ if strings.Contains .Content "<img" }}{{ $hasSparkImg = true }}{{ end }}
+  {{ if strings.Contains .Content "data-gallery" }}{{ $hasSparkGallery = true }}{{ end }}
+{{ end }}
 {{ if $hasSparkImg }}
 {{ $zoom := resources.Get "js/zoom.js" | minify | fingerprint }}
 <script src="{{ $zoom.RelPermalink }}" integrity="{{ $zoom.Data.Integrity }}" defer></script>
+{{ end }}
+{{ if $hasSparkGallery }}
+{{ $gallery := resources.Get "js/gallery.js" | minify | fingerprint }}
+<script src="{{ $gallery.RelPermalink }}" integrity="{{ $gallery.Data.Integrity }}" defer></script>
 {{ end }}
 {{ end }}

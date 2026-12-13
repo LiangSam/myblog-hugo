@@ -29,4 +29,9 @@ document.querySelectorAll('.post-content pre').forEach(function(pre) {
 {{ $zoom := resources.Get "js/zoom.js" | minify | fingerprint }}
 <script src="{{ $zoom.RelPermalink }}" integrity="{{ $zoom.Data.Integrity }}" defer></script>
 {{ end }}
+
+{{ if strings.Contains .Content "data-gallery" }}
+{{ $gallery := resources.Get "js/gallery.js" | minify | fingerprint }}
+<script src="{{ $gallery.RelPermalink }}" integrity="{{ $gallery.Data.Integrity }}" defer></script>
+{{ end }}
 {{ end }}

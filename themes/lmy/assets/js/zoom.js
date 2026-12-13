@@ -12,10 +12,12 @@
     return src.replace(/\/cdn-cgi\/image\/width=1440,/, '/cdn-cgi/image/width=2560,');
   }
 
-  // 放大后能看到的最大尺寸：铺满屏幕，但不超过图片本身的像素
+  // 放大后尽量铺满视野；只对真正很小的图（<400px）限制不超过原尺寸，避免图标被放糊
   function target(img) {
     var r = img.getBoundingClientRect();
-    var maxW = bigSrc(img.currentSrc) !== img.currentSrc && img.naturalWidth >= 1440 ? Infinity : img.naturalWidth;
+    var maxW = bigSrc(img.currentSrc) !== img.currentSrc && img.naturalWidth >= 1440
+      ? Infinity
+      : (img.naturalWidth >= 400 ? img.naturalWidth * 2 : img.naturalWidth);
     var s = Math.min(
       (window.innerWidth - MARGIN * 2) / r.width,
       (window.innerHeight - MARGIN * 2) / r.height,
@@ -84,10 +86,36 @@
 
     var tx = (window.innerWidth - r.width * t.s) / 2 - r.left;
     var ty = (window.innerHeight - r.height * t.s) / 2 - r.top;
+    var finalLeft = r.left + tx;
+    var finalTop = r.top + ty;
+    var finalW = r.width * t.s;
+    var finalH = r.height * t.s;
+
     // 先让元素在原位置画一帧，再加上变换，过渡才会生效
     void clone.offsetWidth;
     overlay.classList.add('is-open');
     clone.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + t.s + ')';
+
+    // Safari 对小图套高倍 transform: scale() 会按原尺寸栅格化导致发糊；
+    // 放大动画结束后换成真实宽高并清除 scale，让浏览器按高清原图重绘。
+    function settleSharp() {
+      if (!open || open.clone !== clone || open.settled) return;
+      open.settled = true;
+      clone.style.transition = 'none';
+      clone.style.left = finalLeft + 'px';
+      clone.style.top = finalTop + 'px';
+      clone.style.width = finalW + 'px';
+      clone.style.height = finalH + 'px';
+      clone.style.transform = 'none';
+      void clone.offsetWidth;
+      clone.style.transition = '';
+    }
+    if (reduce.matches) {
+      settleSharp();
+    } else {
+      clone.addEventListener('transitionend', settleSharp, { once: true });
+      setTimeout(settleSharp, 360);
+    }
 
     var big = bigSrc(img.currentSrc);
     if (big !== img.currentSrc) {
@@ -96,7 +124,7 @@
       pre.src = big;
     }
 
-    open = { img: img, clone: clone, overlay: overlay, dialog: dialog, y: window.scrollY };
+    open = { img: img, clone: clone, overlay: overlay, dialog: dialog, y: window.scrollY, settled: false };
     overlay.addEventListener('click', zoomOut);
     clone.addEventListener('click', zoomOut);
     closeBtn.addEventListener('click', zoomOut);
@@ -117,17 +145,20 @@
     open = null;
     // 页面可能滚动过一点，收回到图片现在的位置
     var r = o.img.getBoundingClientRect();
-    var from = o.clone.getBoundingClientRect();
-    var dx = r.left - parseFloat(o.clone.style.left);
-    var dy = r.top - parseFloat(o.clone.style.top);
+    var curLeft = parseFloat(o.clone.style.left);
+    var curTop = parseFloat(o.clone.style.top);
+    var curW = parseFloat(o.clone.style.width);
+    var dx = r.left - curLeft;
+    var dy = r.top - curTop;
+    var backScale = o.settled && curW ? r.width / curW : 1;
     o.overlay.classList.remove('is-open');
-    o.clone.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    o.clone.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + backScale + ')';
     var done = function () {
       if (o.dialog.open) o.dialog.close();
       o.dialog.remove();
       o.img.classList.remove('is-zoomed');
     };
-    if (reduce.matches || !from.width) done();
+    if (reduce.matches || !curW) done();
     else {
       o.clone.addEventListener('transitionend', done, { once: true });
       setTimeout(done, 400);
