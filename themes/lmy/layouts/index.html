@@ -34,7 +34,7 @@
 {{ if $featured }}
 <section class="home-section">
   <div class="section-header">
-    <h2 class="section-title">Favorites</h2>
+    <h2 class="section-title">Picks</h2>
     <a href="{{ "/essentials/" | relURL }}" class="section-more-link">More →</a>
   </div>
   <div class="card-grid">
@@ -49,31 +49,30 @@
 {{ $sparks := where .Site.RegularPages "Section" "notes" }}
 {{ $sparks = first 2 $sparks.ByDate.Reverse }}
 {{ if $sparks }}
-{{ $author := .Site.Params.author | default .Site.Title }}
-{{ $avatar := .Site.Params.avatar }}
 <section class="home-section">
   <div class="section-header">
     <h2 class="section-title">{{ with site.GetPage "/notes" }}{{ .Title }}{{ end }}</h2>
     <a href="{{ "/notes/" | relURL }}" class="section-more-link">More →</a>
   </div>
-  <div class="witter-stream">
+  <div class="spark-stream">
     {{ range $sparks }}
-    <div class="witter-entry">
-      <div class="witter-left">
-        {{ with $avatar }}<img src="{{ . | relURL }}" alt="" class="witter-avatar" width="40" height="40" loading="lazy" decoding="async" />{{ end }}
-        <div class="witter-line"></div>
-      </div>
-      <div class="witter-right">
-        <div class="witter-header">
-          <span class="witter-name">{{ $author }}</span>
-          <span class="witter-dot">·</span>
-          <time class="witter-date">{{ .Date.Format "2006-01-02" }}</time>
-        </div>
-        <div class="witter-body">{{ .Content }}</div>
-      </div>
-    </div>
+    <article class="spark-entry">
+      <div class="spark-body">{{ .Content }}</div>
+      <footer class="spark-meta">
+        <a href="{{ .RelPermalink }}" class="spark-date" title="查看单条"><time datetime="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date.Format "2006-01-02" }}</time></a>
+        {{ with .Params.topic }}
+        <span class="spark-topic">{{ . }}</span>
+        {{ end }}
+      </footer>
+    </article>
     {{ end }}
   </div>
+{{ $hasSparkImg := false }}
+{{ range $sparks }}{{ if strings.Contains .Content "<img" }}{{ $hasSparkImg = true }}{{ end }}{{ end }}
+{{ if $hasSparkImg }}
+{{ $zoom := resources.Get "js/zoom.js" | minify | fingerprint }}
+<script src="{{ $zoom.RelPermalink }}" integrity="{{ $zoom.Data.Integrity }}" defer></script>
+{{ end }}
 </section>
 {{ end }}
 

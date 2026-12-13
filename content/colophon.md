@@ -2,7 +2,7 @@
 title = "Colophon"
 slug = "colophon"
 created = 2026-12-03
-updated = 2026-12-03
+updated = 2026-12-13
 dated_lists = true
 +++
 
@@ -25,6 +25,7 @@ dated_lists = true
 
 ## 站点演进
 
+- 2026-12-13 将 [Sparks](/notes/) 移入顶部导航栏（[Now](/now/) 移至页脚），导航调整为 Blog / Sparks / Picks / About；重构 Sparks 为按月分组的无头像纸面流，新增主题筛选与列表页图片点击放大。
 - 2026-12-03 新增本 Colophon 页面，从 [About](/about/) 拆分出 [Uses](/uses/)，并加上[微信赞赏码](/about/#coffee)。
 - 2026-11-13 正式启用新笔名「梁三川」（[一不小心改了笔名](/blog/hello-liang-sanchuan/)）。
 - 2026-10-20 告别 Giscus，基于 Cloudflare Workers + D1 上线自建评论系统（[我还是自己做了博客评论系统](/blog/my-own-blog-comment-system/)）。

@@ -1,7 +1,7 @@
-// 文章图片点击放大：从原位置平滑放大到屏幕中间，再点一下、按 Esc 或滚动页面就收回去
+// 文章与 Sparks 图片点击放大：从原位置平滑放大到屏幕中间，再点一下、按 Esc 或滚动页面就收回去
 (function () {
-  var content = document.querySelector('.post-content');
-  if (!content) return;
+  var containers = document.querySelectorAll('.post-content, .spark-stream');
+  if (!containers.length) return;
 
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   var MARGIN = 24;
@@ -29,19 +29,22 @@
     img.classList.toggle('is-zoomable', target(img).s > 1.15);
   }
 
-  var imgs = content.querySelectorAll('img');
-  imgs.forEach(function (img) {
-    if (img.complete) mark(img);
-    else img.addEventListener('load', function () { mark(img); }, { once: true });
+  var imgs = [];
+  containers.forEach(function (container) {
+    container.querySelectorAll('img').forEach(function (img) {
+      imgs.push(img);
+      if (img.complete) mark(img);
+      else img.addEventListener('load', function () { mark(img); }, { once: true });
+    });
+
+    container.addEventListener('click', function (e) {
+      var img = e.target.closest('img.is-zoomable');
+      if (!img || open) return;
+      e.preventDefault();
+      zoomIn(img);
+    });
   });
   window.addEventListener('resize', function () { imgs.forEach(mark); });
-
-  content.addEventListener('click', function (e) {
-    var img = e.target.closest('img.is-zoomable');
-    if (!img || open) return;
-    e.preventDefault();
-    zoomIn(img);
-  });
 
   function zoomIn(img) {
     var t = target(img);

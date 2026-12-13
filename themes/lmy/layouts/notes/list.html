@@ -1,28 +1,127 @@
 {{ define "main" }}
 {{ $notes := .Pages.ByDate.Reverse }}
-{{ $author := .Site.Params.author | default .Site.Title }}
-{{ $avatar := .Site.Params.avatar }}
+{{/* 收集所有已使用的 topic（保持推荐顺序：折腾、随想、摘录，其他按出现顺序排在后面） */}}
+{{ $preferred := slice "折腾" "随想" "摘录" }}
+{{ $counts := dict }}
+{{ range $notes }}
+  {{ with .Params.topic }}
+    {{ $cur := index $counts . | default 0 }}
+    {{ $counts = merge $counts (dict . (add $cur 1)) }}
+  {{ end }}
+{{ end }}
+{{ $topics := slice }}
+{{ range $preferred }}
+  {{ if isset $counts . }}
+    {{ $topics = $topics | append . }}
+  {{ end }}
+{{ end }}
+{{ range $notes }}
+  {{ with .Params.topic }}
+    {{ if not (in $topics .) }}
+      {{ $topics = $topics | append . }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+
 <div class="list-header">
   <h1>{{ .Title }}</h1>
   <p>{{ with .Description }}{{ . }} · {{ end }}{{ len $notes }} 条 · <a href="https://t.me/liangmouyin" target="_blank" rel="noopener">Telegram 频道</a></p>
 </div>
 
-<div class="witter-stream">
-  {{ range $notes }}
-  <div class="witter-entry">
-    <div class="witter-left">
-      {{ with $avatar }}<img src="{{ . | relURL }}" alt="{{ $author }}" class="witter-avatar" width="40" height="40" loading="lazy" decoding="async" />{{ end }}
-      <div class="witter-line"></div>
-    </div>
-    <div class="witter-right">
-      <div class="witter-header">
-        <span class="witter-name">{{ $author }}</span>
-        <span class="witter-dot">·</span>
-        <time class="witter-date">{{ .Date.Format "2006-01-02" }}</time>
-      </div>
-      <div class="witter-body">{{ .Content }}</div>
-    </div>
-  </div>
+{{ if gt (len $topics) 0 }}
+<div class="spark-filters" role="group" aria-label="按主题筛选">
+  <button type="button" class="spark-filter-btn" data-filter="all" aria-pressed="true">全部<span class="spark-filter-count">{{ len $notes }}</span></button>
+  {{ range $topics }}
+  <button type="button" class="spark-filter-btn" data-filter="{{ . }}" aria-pressed="false">{{ . }}<span class="spark-filter-count">{{ index $counts . }}</span></button>
   {{ end }}
 </div>
+{{ end }}
+
+<div class="spark-stream" id="spark-stream">
+  {{ range $notes.GroupByDate "2006-01" }}
+  <section class="spark-month">
+    <h2 class="spark-month-title">{{ .Key }}</h2>
+    {{ range .Pages }}
+    {{ $topic := .Params.topic | default "" }}
+    <article class="spark-entry" data-topic="{{ $topic }}">
+      <div class="spark-body">{{ .Content }}</div>
+      <footer class="spark-meta">
+        <a href="{{ .RelPermalink }}" class="spark-date" title="查看单条"><time datetime="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date.Format "2006-01-02" }}</time></a>
+        {{ with $topic }}
+        <button type="button" class="spark-topic" data-filter="{{ . }}">{{ . }}</button>
+        {{ end }}
+      </footer>
+    </article>
+    {{ end }}
+  </section>
+  {{ end }}
+</div>
+
+{{ if gt (len $topics) 0 }}
+<script>
+(function() {
+  var buttons = document.querySelectorAll('.spark-filter-btn');
+  var months = document.querySelectorAll('#spark-stream .spark-month');
+  var topicButtons = document.querySelectorAll('#spark-stream .spark-topic');
+  if (!buttons.length || !months.length) return;
+
+  function applyFilter(topic, updateHash) {
+    var valid = topic === 'all' || Array.prototype.some.call(buttons, function(b) { return b.dataset.filter === topic; });
+    if (!valid) topic = 'all';
+
+    buttons.forEach(function(btn) {
+      btn.setAttribute('aria-pressed', btn.dataset.filter === topic ? 'true' : 'false');
+    });
+
+    months.forEach(function(month) {
+      var entries = month.querySelectorAll('.spark-entry');
+      var firstVisible = null;
+      var lastVisible = null;
+      entries.forEach(function(entry) {
+        entry.classList.remove('is-first-visible', 'is-last-visible');
+        var match = topic === 'all' || entry.dataset.topic === topic;
+        entry.hidden = !match;
+        if (match) {
+          if (!firstVisible) firstVisible = entry;
+          lastVisible = entry;
+        }
+      });
+      if (firstVisible) firstVisible.classList.add('is-first-visible');
+      if (lastVisible) lastVisible.classList.add('is-last-visible');
+      month.hidden = !lastVisible;
+    });
+
+    if (updateHash && history.replaceState) {
+      var nextUrl = topic === 'all' ? location.pathname + location.search : '#' + encodeURIComponent(topic);
+      history.replaceState(null, '', nextUrl);
+    }
+  }
+
+  buttons.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      applyFilter(btn.dataset.filter, true);
+    });
+  });
+
+  topicButtons.forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var target = btn.dataset.filter;
+      var activeBtn = document.querySelector('.spark-filter-btn[aria-pressed="true"]');
+      applyFilter(activeBtn && activeBtn.dataset.filter === target ? 'all' : target, true);
+    });
+  });
+
+  if (location.hash) {
+    applyFilter(decodeURIComponent(location.hash.slice(1)), false);
+  }
+})();
+</script>
+{{ end }}
+
+{{ $hasSparkImg := false }}
+{{ range $notes }}{{ if strings.Contains .Content "<img" }}{{ $hasSparkImg = true }}{{ end }}{{ end }}
+{{ if $hasSparkImg }}
+{{ $zoom := resources.Get "js/zoom.js" | minify | fingerprint }}
+<script src="{{ $zoom.RelPermalink }}" integrity="{{ $zoom.Data.Integrity }}" defer></script>
+{{ end }}
 {{ end }}
