@@ -45,7 +45,8 @@
   `;
 
   /* javascript: 网址里的百分号可能被浏览器解码，这里不直接写。 */
-  const full = `100${String.fromCharCode(37)}`;
+  const pct = (n) => `${n}${String.fromCharCode(37)}`;
+  const full = pct(100);
   const skipTags = new Set(["SCRIPT", "STYLE", "BUTTON", "INPUT", "NOSCRIPT", "SVG"]);
   const blockTags = new Set(["P", "H1", "H2", "H3", "H4", "H5", "H6", "UL", "OL", "LI", "BLOCKQUOTE", "PRE", "TABLE", "TH", "TD", "FIGURE", "FIGCAPTION", "HR", "DIV", "SECTION"]);
   const sides = ["top", "right", "bottom", "left"];
@@ -152,8 +153,54 @@
     return wrap;
   };
 
+  const renderGallery = (node) => {
+    const figures = Array.from(node.querySelectorAll(".gallery-track figure"));
+    const items = figures.length ? figures : Array.from(node.querySelectorAll(".gallery-track img"));
+    if (!items.length) return null;
+
+    const wrap = document.createElement("section");
+    wrap.style.cssText = "margin:1.5em 0";
+
+    const track = document.createElement("section");
+    track.style.cssText = "overflow-x:auto;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;font-size:0;padding-bottom:4px";
+
+    items.forEach((item, index) => {
+      const imgNode = item.tagName === "IMG" ? item : item.querySelector("img");
+      if (!imgNode) return;
+      const slide = document.createElement("section");
+      const gap = index < items.length - 1 ? "margin-right:10px;" : "";
+      slide.style.cssText = `display:inline-block;vertical-align:top;width:${pct(78)};${gap}white-space:normal`;
+
+      const image = document.createElement("img");
+      image.src = imgNode.currentSrc || imgNode.src;
+      image.alt = imgNode.alt || "";
+      if (/^(localhost|127\.|\[::1\])/.test(new URL(image.src).hostname)) localImages += 1;
+      image.style.cssText = `width:${full};height:auto;display:block;margin:0;border-radius:6px`;
+      slide.appendChild(image);
+
+      const cap = item.tagName === "FIGURE" && item.querySelector("figcaption");
+      if (cap && cap.textContent.trim()) {
+        const note = document.createElement("p");
+        note.textContent = cap.textContent.trim();
+        note.style.cssText = "margin:6px 0 0;font-size:13px;line-height:1.5;color:#6b7280;text-align:left";
+        slide.appendChild(note);
+      }
+      track.appendChild(slide);
+    });
+
+    wrap.appendChild(track);
+    if (items.length > 1) {
+      const hint = document.createElement("p");
+      hint.textContent = `← 左右滑动查看更多（共 ${items.length} 张）→`;
+      hint.style.cssText = "margin:6px 0 0;font-size:12px;line-height:1.5;color:#6b7280;text-align:center";
+      wrap.appendChild(hint);
+    }
+    return wrap;
+  };
+
   const render = (node, inPre, inCode) => {
     if (skipTags.has(node.tagName.toUpperCase()) || node.matches(".ln, .footnote-backref")) return null;
+    if (node.matches("[data-gallery]")) return renderGallery(node);
     const computed = view.getComputedStyle(node);
     if (computed.display === "none") return null;
     /* 博客的图片是 p 里套 figure，浏览器解析时会在图片前后各留一个空段落。 */
