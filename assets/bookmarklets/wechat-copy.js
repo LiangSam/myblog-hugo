@@ -158,37 +158,49 @@
     const items = figures.length ? figures : Array.from(node.querySelectorAll(".gallery-track img"));
     if (!items.length) return null;
 
+    const slideW = 260;
+    const gap = 10;
+    const totalW = items.length * slideW + Math.max(0, items.length - 1) * gap;
+
     const wrap = document.createElement("section");
     wrap.style.cssText = "margin:1.5em 0";
 
-    const track = document.createElement("section");
-    track.style.cssText = "overflow-x:auto;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;font-size:0;padding-bottom:4px";
+    const scroller = document.createElement("section");
+    scroller.style.cssText = `overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;width:${full}`;
+
+    const table = document.createElement("table");
+    table.style.cssText = `border-collapse:collapse;border:none;margin:0;table-layout:fixed;width:${totalW}px;max-width:none`;
+    const tbody = document.createElement("tbody");
+    const tr = document.createElement("tr");
 
     items.forEach((item, index) => {
       const imgNode = item.tagName === "IMG" ? item : item.querySelector("img");
       if (!imgNode) return;
-      const slide = document.createElement("section");
-      const gap = index < items.length - 1 ? "margin-right:10px;" : "";
-      slide.style.cssText = `display:inline-block;vertical-align:top;width:${pct(78)};${gap}white-space:normal`;
+      const td = document.createElement("td");
+      const padRight = index < items.length - 1 ? gap : 0;
+      td.style.cssText = `border:none;padding:0 ${padRight}px 0 0;vertical-align:top;width:${slideW + padRight}px;background:transparent`;
 
       const image = document.createElement("img");
       image.src = imgNode.currentSrc || imgNode.src;
       image.alt = imgNode.alt || "";
       if (/^(localhost|127\.|\[::1\])/.test(new URL(image.src).hostname)) localImages += 1;
-      image.style.cssText = `width:${full};height:auto;display:block;margin:0;border-radius:6px`;
-      slide.appendChild(image);
+      image.style.cssText = `width:${slideW}px;max-width:${full};height:auto;display:block;margin:0;border-radius:6px`;
+      td.appendChild(image);
 
       const cap = item.tagName === "FIGURE" && item.querySelector("figcaption");
       if (cap && cap.textContent.trim()) {
         const note = document.createElement("p");
         note.textContent = cap.textContent.trim();
-        note.style.cssText = "margin:6px 0 0;font-size:13px;line-height:1.5;color:#6b7280;text-align:left";
-        slide.appendChild(note);
+        note.style.cssText = "margin:6px 0 0;font-size:13px;line-height:1.5;color:#6b7280;text-align:left;white-space:normal";
+        td.appendChild(note);
       }
-      track.appendChild(slide);
+      tr.appendChild(td);
     });
 
-    wrap.appendChild(track);
+    tbody.appendChild(tr);
+    table.appendChild(tbody);
+    scroller.appendChild(table);
+    wrap.appendChild(scroller);
     if (items.length > 1) {
       const hint = document.createElement("p");
       hint.textContent = `← 左右滑动查看更多（共 ${items.length} 张）→`;
