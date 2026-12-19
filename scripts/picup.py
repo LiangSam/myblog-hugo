@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""picup：把 Markdown 里的本地图片经 PicList 上传到图床，并替换成图床链接。
+"""picup：把 Markdown 里的本地图片直传到 Cloudflare R2，并替换成图床链接。
 
 识别两种写法：
   1. 标准图片  ![说明](路径)   —— 绝对路径、~、相对路径（相对 md 所在目录）、file://、%20 都行
@@ -9,23 +9,41 @@
 ~/Pictures/博客配图/YYYY-MM/ 归档：一篇文章有两张及以上的图，
 再按文章文件名建一层子文件夹（--keep 不动，--trash 扔进废纸篓）。
 
+配置：
+  默认读取 ~/.config/picup/config.json（可用环境变量 PICUP_CONFIG 覆盖），字段：
+    endpoint, bucket, access_key_id, secret_access_key, public_url
+  可选字段：region（默认 "auto"）、prefix（默认 ""）。
+
 用法：
   picup.py 文章.md [更多.md ...] [--dry-run] [--keep | --trash]
 """
 import argparse
 import datetime as dt
+import hashlib
+import hmac
 import json
+import mimetypes
 import os
 import re
 import shutil
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
-PICLIST = os.environ.get("PICLIST_URL", "http://127.0.0.1:36677")
+CONFIG_PATH = os.path.expanduser(os.environ.get("PICUP_CONFIG", "~/.config/picup/config.json"))
 ARCHIVE = os.path.expanduser("~/Pictures/博客配图")
 BACKUPS = os.path.join(ARCHIVE, ".md-backups")
 EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif"}
+CONTENT_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".webp": "image/webp",
+    ".svg": "image/svg+xml",
+    ".avif": "image/avif",
+}
 
 IMG_RE = re.compile(r"!\[([^\]]*)\]\(([^)\n]+)\)")
 FENCE_RE = re.compile(r"^\s*(```|~~~)")
@@ -75,19 +93,110 @@ def scan(text, base):
     return hits
 
 
-def post(path, payload=None, timeout=120):
-    data = json.dumps(payload or {}).encode()
-    req = urllib.request.Request(PICLIST + path, data=data, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode() or "{}")
+def load_config():
+    if not os.path.isfile(CONFIG_PATH):
+        raise RuntimeError(
+            "找不到配置文件：%s\n"
+            "请创建该文件并填入 Cloudflare R2 的 endpoint / bucket / access_key_id / secret_access_key / public_url。"
+            % CONFIG_PATH
+        )
+    with open(CONFIG_PATH, encoding="utf-8") as fh:
+        cfg = json.load(fh)
+    required = ("endpoint", "bucket", "access_key_id", "secret_access_key", "public_url")
+    missing = [k for k in required if not str(cfg.get(k, "")).strip()]
+    if missing:
+        raise RuntimeError("配置文件缺少字段：%s" % "、".join(missing))
+    return cfg
 
 
-def upload(path):
-    res = post("/upload", {"list": [path]})
-    urls = res.get("result") or []
-    if not res.get("success") or not urls:
-        raise RuntimeError(res.get("message") or "PicList 没有返回链接")
-    return urls[0]
+def _hmac_sha256(key, msg):
+    return hmac.new(key, msg.encode("utf-8"), hashlib.sha256).digest()
+
+
+def _sign_s3_put(cfg, key, data, content_type, now=None):
+    """生成 Cloudflare R2 (S3 SigV4) PUT 请求的 URL 与请求头。"""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    amz_date = now.strftime("%Y%m%dT%H%M%SZ")
+    date_stamp = now.strftime("%Y%m%d")
+    region = str(cfg.get("region") or "auto").strip()
+    service = "s3"
+
+    parsed = urllib.parse.urlparse(cfg["endpoint"].strip().rstrip("/"))
+    if not parsed.scheme or not parsed.netloc:
+        raise RuntimeError("endpoint 格式不正确：%s" % cfg["endpoint"])
+    host = parsed.netloc
+    base_path = parsed.path.rstrip("/")
+    full_path = "%s/%s/%s" % (base_path, cfg["bucket"].strip(), key.lstrip("/"))
+    canonical_uri = "/".join(urllib.parse.quote(seg, safe="-_.~") for seg in full_path.split("/"))
+    url = "%s://%s%s" % (parsed.scheme, host, canonical_uri)
+
+    payload_hash = hashlib.sha256(data).hexdigest()
+    canonical_headers = (
+        "content-type:%s\n"
+        "host:%s\n"
+        "x-amz-content-sha256:%s\n"
+        "x-amz-date:%s\n"
+    ) % (content_type, host, payload_hash, amz_date)
+    signed_headers = "content-type;host;x-amz-content-sha256;x-amz-date"
+
+    canonical_request = "\n".join([
+        "PUT",
+        canonical_uri,
+        "",
+        canonical_headers,
+        signed_headers,
+        payload_hash,
+    ])
+    credential_scope = "%s/%s/%s/aws4_request" % (date_stamp, region, service)
+    string_to_sign = "\n".join([
+        "AWS4-HMAC-SHA256",
+        amz_date,
+        credential_scope,
+        hashlib.sha256(canonical_request.encode("utf-8")).hexdigest(),
+    ])
+    k_date = _hmac_sha256(("AWS4" + cfg["secret_access_key"].strip()).encode("utf-8"), date_stamp)
+    k_region = _hmac_sha256(k_date, region)
+    k_service = _hmac_sha256(k_region, service)
+    k_signing = _hmac_sha256(k_service, "aws4_request")
+    signature = hmac.new(k_signing, string_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    headers = {
+        "Content-Type": content_type,
+        "x-amz-content-sha256": payload_hash,
+        "x-amz-date": amz_date,
+        "Authorization": (
+            "AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s"
+            % (cfg["access_key_id"].strip(), credential_scope, signed_headers, signature)
+        ),
+    }
+    return url, headers
+
+
+def build_object_key(path, data, prefix="", today=None):
+    today = today or dt.date.today()
+    ext = os.path.splitext(path)[1].lower()
+    digest = hashlib.md5(data).hexdigest()
+    key = "%s/%s%s" % (today.strftime("%Y/%m"), digest, ext)
+    prefix = str(prefix or "").strip("/")
+    return "%s/%s" % (prefix, key) if prefix else key
+
+
+def upload(path, cfg, timeout=120):
+    with open(path, "rb") as fh:
+        data = fh.read()
+    ext = os.path.splitext(path)[1].lower()
+    content_type = CONTENT_TYPES.get(ext) or mimetypes.guess_type(path)[0] or "application/octet-stream"
+    key = build_object_key(path, data, prefix=cfg.get("prefix", ""))
+    url, headers = _sign_s3_put(cfg, key, data, content_type)
+    req = urllib.request.Request(url, data=data, headers=headers, method="PUT")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            if not (200 <= r.status < 300):
+                raise RuntimeError("HTTP %d" % r.status)
+    except urllib.error.HTTPError as e:
+        detail = e.read(300).decode("utf-8", errors="replace").strip()
+        raise RuntimeError("HTTP %d %s" % (e.code, detail or e.reason))
+    return "%s/%s" % (cfg["public_url"].strip().rstrip("/"), key)
 
 
 def unique_dest(folder, name):
@@ -137,15 +246,15 @@ def main():
         return 0
 
     try:
-        post("/heartbeat", timeout=5)
-    except Exception:
-        print("连不上 PicList（%s），请先打开 PicList 并启用 Server。" % PICLIST)
+        cfg = load_config()
+    except Exception as e:
+        print(str(e))
         return 1
 
     urls = {}
     for p in images:
         try:
-            urls[p] = upload(p)
+            urls[p] = upload(p, cfg)
             print("  ↑ %s → %s" % (os.path.basename(p), urls[p]))
         except Exception as e:
             print("上传失败：%s（%s）。文件都没改。" % (p, e))
