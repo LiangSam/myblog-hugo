@@ -26,6 +26,7 @@ import mimetypes
 import os
 import re
 import shutil
+import struct
 import sys
 import urllib.error
 import urllib.parse
@@ -181,9 +182,192 @@ def build_object_key(path, data, prefix="", today=None):
     return "%s/%s" % (prefix, key) if prefix else key
 
 
+def _read_jpeg_orientation(exif_payload):
+    """从 JPEG APP1 Exif 数据中读取 Orientation（1-8）；找不到返回 None。"""
+    if not exif_payload.startswith(b"Exif\x00\x00"):
+        return None
+    tiff = exif_payload[6:]
+    if len(tiff) < 8:
+        return None
+    if tiff[:2] == b"II":
+        endian = "<"
+    elif tiff[:2] == b"MM":
+        endian = ">"
+    else:
+        return None
+    magic, ifd_offset = struct.unpack_from(endian + "HI", tiff, 2)
+    if magic != 42 or ifd_offset + 2 > len(tiff):
+        return None
+    count = struct.unpack_from(endian + "H", tiff, ifd_offset)[0]
+    pos = ifd_offset + 2
+    for _ in range(count):
+        if pos + 12 > len(tiff):
+            break
+        tag, field_type, num_values = struct.unpack_from(endian + "HHI", tiff, pos)
+        if tag == 0x0112 and field_type == 3 and num_values == 1:
+            orient = struct.unpack_from(endian + "H", tiff, pos + 8)[0]
+            return orient if 1 <= orient <= 8 else None
+        pos += 12
+    return None
+
+
+def _build_orientation_app1(orientation):
+    """构造仅包含 Orientation 的极简 APP1 Exif 段（不含 GPS/设备/时间等任何隐私信息）。"""
+    tiff = (
+        b"MM"
+        + struct.pack(">HI", 42, 8)
+        + struct.pack(">H", 1)
+        + struct.pack(">HHIHH", 0x0112, 3, 1, orientation, 0)
+        + struct.pack(">I", 0)
+    )
+    payload = b"Exif\x00\x00" + tiff
+    return b"\xff\xe1" + struct.pack(">H", len(payload) + 2) + payload
+
+
+def _find_jpeg_scan_end(data, start):
+    """在 JPEG SOS 熵编码数据中找到主图真正的 EOI (0xFF 0xD9) 结束位置。"""
+    i = start
+    n = len(data)
+    while i < n:
+        pos = data.find(b"\xff", i)
+        if pos == -1 or pos + 1 >= n:
+            return n
+        nxt = data[pos + 1]
+        if nxt == 0xD9:
+            return pos + 2
+        if nxt == 0xFF:
+            i = pos + 1
+        else:
+            # 0xFF 0x00 是转义字节，0xD0..0xD7 是 restart marker，跳过两字节继续
+            i = pos + 2
+    return n
+
+
+def _strip_jpeg_metadata(data):
+    if len(data) < 4 or data[:2] != b"\xff\xd8":
+        return data, False
+    out = bytearray(b"\xff\xd8")
+    i = 2
+    n = len(data)
+    orientation = None
+    stripped = False
+    while i < n:
+        if data[i] != 0xFF:
+            out.extend(data[i:])
+            break
+        while i < n and data[i] == 0xFF:
+            i += 1
+        if i >= n:
+            break
+        marker = data[i]
+        i += 1
+        if marker == 0xD9:  # EOI
+            out.extend(b"\xff\xd9")
+            break
+        if marker == 0xDA:  # SOS：后面是主图扫描数据，保留到 EOI，截断尾部附加元数据/子图
+            if orientation and orientation != 1:
+                out.extend(_build_orientation_app1(orientation))
+                orientation = None
+            out.extend((0xFF, marker))
+            end = _find_jpeg_scan_end(data, i)
+            out.extend(data[i:end])
+            if end < n:
+                stripped = True
+            break
+        if marker in (0x01,) or 0xD0 <= marker <= 0xD7:
+            out.extend((0xFF, marker))
+            continue
+        if i + 2 > n:
+            return data, False
+        seg_len = struct.unpack_from(">H", data, i)[0]
+        if seg_len < 2 or i + seg_len > n:
+            return data, False
+        payload = data[i + 2:i + seg_len]
+        if marker == 0xE1:  # APP1 (Exif / XMP)
+            if orientation is None:
+                o = _read_jpeg_orientation(payload)
+                if o is not None:
+                    orientation = o
+            stripped = True
+        elif marker in (0xEC, 0xED, 0xFE):  # APP12 / APP13 (IPTC) / COM
+            stripped = True
+        else:
+            out.extend((0xFF, marker))
+            out.extend(data[i:i + seg_len])
+        i += seg_len
+    return (bytes(out), True) if stripped else (data, False)
+
+
+def _strip_png_metadata(data):
+    sig = b"\x89PNG\r\n\x1a\n"
+    if not data.startswith(sig):
+        return data, False
+    drop = {b"eXIf", b"tEXt", b"zTXt", b"iTXt", b"tIME"}
+    out = bytearray(sig)
+    i = 8
+    n = len(data)
+    stripped = False
+    while i + 8 <= n:
+        length = struct.unpack_from(">I", data, i)[0]
+        chunk_type = data[i + 4:i + 8]
+        end = i + 12 + length
+        if end > n:
+            return data, False
+        if chunk_type in drop:
+            stripped = True
+        else:
+            out.extend(data[i:end])
+        i = end
+        if chunk_type == b"IEND":
+            break
+    return (bytes(out), True) if stripped else (data, False)
+
+
+def _strip_webp_metadata(data):
+    if len(data) < 12 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+        return data, False
+    out_chunks = bytearray()
+    i = 12
+    n = len(data)
+    stripped = False
+    while i + 8 <= n:
+        fourcc = data[i:i + 4]
+        size = struct.unpack_from("<I", data, i + 4)[0]
+        padded = size + (size & 1)
+        end = i + 8 + padded
+        if end > n:
+            return data, False
+        chunk = bytearray(data[i:end])
+        if fourcc in (b"EXIF", b"XMP "):
+            stripped = True
+        else:
+            if fourcc == b"VP8X" and size >= 1:
+                # 清除 XMP (bit 2) 与 EXIF (bit 3) 标记位
+                chunk[8] &= ~0x0C
+            out_chunks.extend(chunk)
+        i = end
+    if not stripped:
+        return data, False
+    header = b"RIFF" + struct.pack("<I", 4 + len(out_chunks)) + b"WEBP"
+    return header + bytes(out_chunks), True
+
+
+def strip_metadata(path, data):
+    """无损移除图片中的 EXIF/GPS/XMP/IPTC/注释等元数据，保留画质与旋转方向。"""
+    ext = os.path.splitext(path)[1].lower()
+    if ext in (".jpg", ".jpeg"):
+        return _strip_jpeg_metadata(data)
+    if ext == ".png":
+        return _strip_png_metadata(data)
+    if ext == ".webp":
+        return _strip_webp_metadata(data)
+    return data, False
+
+
 def upload(path, cfg, timeout=120):
     with open(path, "rb") as fh:
         data = fh.read()
+    data, stripped = strip_metadata(path, data)
     ext = os.path.splitext(path)[1].lower()
     content_type = CONTENT_TYPES.get(ext) or mimetypes.guess_type(path)[0] or "application/octet-stream"
     key = build_object_key(path, data, prefix=cfg.get("prefix", ""))
@@ -196,7 +380,7 @@ def upload(path, cfg, timeout=120):
     except urllib.error.HTTPError as e:
         detail = e.read(300).decode("utf-8", errors="replace").strip()
         raise RuntimeError("HTTP %d %s" % (e.code, detail or e.reason))
-    return "%s/%s" % (cfg["public_url"].strip().rstrip("/"), key)
+    return "%s/%s" % (cfg["public_url"].strip().rstrip("/"), key), stripped
 
 
 def unique_dest(folder, name):
@@ -254,8 +438,10 @@ def main():
     urls = {}
     for p in images:
         try:
-            urls[p] = upload(p, cfg)
-            print("  ↑ %s → %s" % (os.path.basename(p), urls[p]))
+            url, stripped = upload(p, cfg)
+            urls[p] = url
+            tag = "（已去元数据）" if stripped else ""
+            print("  ↑ %s%s → %s" % (os.path.basename(p), tag, urls[p]))
         except Exception as e:
             print("上传失败：%s（%s）。文件都没改。" % (p, e))
             return 1
