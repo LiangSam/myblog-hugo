@@ -1,0 +1,218 @@
+/* ============================================================
+   Annual Blog Review — Minimal Data Widget Extension for LMY Theme
+   Does NOT override native Markdown typography, headings, tables, or blockquotes.
+   Styles ONLY the 3 embedded data visualizations (KPI grid, SVG chart, keyword drift).
+   ============================================================ */
+
+.ar-kpi-grid,
+.ar-chart-card {
+  --ar-line: color-mix(in srgb, currentColor 14%, transparent);
+  --ar-line-soft: color-mix(in srgb, currentColor 8%, transparent);
+  --ar-tint: color-mix(in srgb, currentColor 4%, transparent);
+  --ar-alt: color-mix(in srgb, var(--color-text-muted) 72%, var(--color-bg));
+}
+
+/* Keep native LMY link style (inherit text + 2px indigo underline + 3.5px offset), just lower underline opacity from 68% to 28% */
+.post-content-article a {
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
+}
+
+.post-content-article a:hover,
+.post-content-article a:focus-visible {
+  color: var(--color-accent);
+  text-decoration-color: var(--color-accent);
+}
+
+/* === 2×2 KPI Stat Grid === */
+.ar-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block: 1.5rem;
+}
+
+@media (max-width: 520px) {
+  .ar-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ar-kpi-card {
+  background: transparent;
+  border: 1px solid var(--ar-line);
+  border-radius: var(--radius);
+  padding: 0.95rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-inline-size: 0;
+}
+
+.ar-kpi-value {
+  font-size: clamp(1.4rem, 3.8vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.ar-kpi-label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-text);
+  margin-block-start: 0.25rem;
+}
+
+.ar-kpi-sub {
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+/* === Chart Card (Monthly SVG & Keyword Drift) === */
+.ar-chart-card {
+  background: transparent;
+  border: 1px solid var(--ar-line);
+  border-radius: var(--radius);
+  padding: 1.05rem 1.15rem 0.95rem;
+  margin-block: 1.5rem;
+}
+
+.ar-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.3rem 1rem;
+  margin-block-end: 0.8rem;
+}
+
+.ar-chart-title {
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--color-text);
+  margin: 0 !important;
+  text-align: left !important;
+}
+
+.ar-chart-note {
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ar-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.ar-chart-foot {
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  margin-block: 0.75rem 0 !important;
+  text-align: left !important;
+}
+
+/* === Single-Column Keyword Drift Bars === */
+.ar-drift-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+  margin-block: 0 0.7rem;
+}
+
+.ar-dot {
+  display: inline-block;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 2px;
+  margin-inline-end: 0.4rem;
+  vertical-align: -1px;
+}
+
+.ar-dot-h1 { background: var(--ar-alt); }
+.ar-dot-h2 { background: var(--color-accent); }
+
+.ar-drift-group-label {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+  margin-block: 0.9rem 0.25rem !important;
+  text-align: left !important;
+}
+
+.ar-drift-group-label:first-of-type {
+  margin-block-start: 0.2rem !important;
+}
+
+.ar-compare-row {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  align-items: center;
+  gap: 0.65rem;
+  padding-block: 0.46rem;
+  border-block-end: 1px solid var(--ar-line-soft);
+}
+
+.ar-compare-row:last-of-type {
+  border-block-end: 0;
+}
+
+.ar-compare-term {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.ar-compare-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.ar-bar-line {
+  display: grid;
+  grid-template-columns: 1.85rem 1fr 3.2rem;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ar-bar-line-h2 {
+  color: var(--color-text);
+}
+
+.ar-bar-track {
+  inline-size: 100%;
+  block-size: 8px;
+  border-radius: 3px;
+  background: var(--ar-tint);
+  overflow: clip;
+}
+
+.ar-bar-fill-h1 {
+  block-size: 100%;
+  border-radius: 3px;
+  background: var(--ar-alt);
+}
+
+.ar-bar-fill-h2 {
+  block-size: 100%;
+  border-radius: 3px;
+  background: var(--color-accent);
+}
+
+.ar-bar-pct {
+  text-align: right;
+}

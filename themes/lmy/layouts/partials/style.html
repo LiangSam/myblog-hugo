@@ -1,3 +1,7 @@
 {{/* 样式表放在 assets/css/main.css，构建时按配色方案生成、压缩并加指纹，浏览器可以长期缓存 */}}
 {{ $css := resources.Get "css/main.css" | resources.ExecuteAsTemplate "css/main.css" . | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}" />
+{{ if .Params.annual_report }}
+{{ $reportCss := resources.Get "css/annual-report.css" | minify | fingerprint }}
+<link rel="stylesheet" href="{{ $reportCss.RelPermalink }}" integrity="{{ $reportCss.Data.Integrity }}" />
+{{ end }}
