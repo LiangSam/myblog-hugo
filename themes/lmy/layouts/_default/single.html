@@ -59,7 +59,7 @@
 
 {{/* 相关文章：按标签和日期找同主题的旧文 */}}
 {{ if eq .Section "blog" }}
-{{ $related := where (.Site.RegularPages.Related .) "Section" "blog" | first 5 }}
+{{ $related := where (.Site.RegularPages.Related .) "Section" "blog" | first 3 }}
 {{ if $related }}
 <div class="on-this-day related-posts">
   <span class="on-this-day-label">相关文章</span>
@@ -70,51 +70,6 @@
   </a>
   {{ end }}
 </div>
-{{ end }}
-{{ end }}
-
-{{/* 往年今日 */}}
-{{ if not .Date.IsZero }}
-{{ $monthDay := .Date.Format "01-02" }}
-{{ $thisYear := .Date.Format "2006" }}
-{{ $onThisDay := slice }}
-{{ range .Site.RegularPages }}
-  {{ if and (eq (.Date.Format "01-02") $monthDay) (ne (.Date.Format "2006") $thisYear) (eq .Section "blog") }}
-    {{ $onThisDay = $onThisDay | append . }}
-  {{ end }}
-{{ end }}
-{{ if $onThisDay }}
-<div class="on-this-day">
-  <span class="on-this-day-label">往年今日</span>
-  {{ range sort $onThisDay "Date" "desc" }}
-  <a href="{{ .RelPermalink }}" class="on-this-day-link">
-    <span class="on-this-day-year">{{ .Date.Format "2006" }}</span>
-    <span class="on-this-day-title">{{ .Title }}</span>
-  </a>
-  {{ end }}
-</div>
-{{ end }}
-{{ end }}
-
-{{/* 上一篇 / 下一篇 */}}
-{{ if eq .Section "blog" }}
-{{ $prev := .PrevInSection }}
-{{ $next := .NextInSection }}
-{{ if or $prev $next }}
-<nav class="post-nav" aria-label="上一篇与下一篇">
-  {{ if $prev }}
-  <a href="{{ $prev.RelPermalink }}" class="post-nav-item prev">
-    <span class="post-nav-label">← 上一篇</span>
-    <span class="post-nav-title">{{ $prev.Title }}</span>
-  </a>
-  {{ end }}
-  {{ if $next }}
-  <a href="{{ $next.RelPermalink }}" class="post-nav-item next">
-    <span class="post-nav-label">下一篇 →</span>
-    <span class="post-nav-title">{{ $next.Title }}</span>
-  </a>
-  {{ end }}
-</nav>
 {{ end }}
 {{ end }}
 
