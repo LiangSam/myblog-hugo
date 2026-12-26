@@ -36,6 +36,10 @@ title = "About"
 - [Colophon](/colophon/)：博客编年史，记录本网站的搭建和变迁
 - [Now](/now/)：偶尔更新一下我的近况
 
+**我的小工具**
+
+[小书签](/bookmarklets/) · [牌间](https://tarot.liangmouyin.com) · [深港天气看板](https://weather.liangmouyin.com) · [绍宋舆图](https://shaosong.liangmouyin.com)
+
 **联系我**
 
 相逢是缘，得需要多大的运气你才会进入我的博客，并且打开介绍页面。
