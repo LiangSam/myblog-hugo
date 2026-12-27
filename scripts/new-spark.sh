@@ -26,15 +26,14 @@ while [[ -e "$note_path" ]]; do
 done
 
 mkdir -p "$notes_dir"
-printf '%s\n' '+++' "date = $stamp" '+++' '' > "$note_path"
-
 if [[ -z "$text" ]]; then
+  printf '%s\n' '+++' "date = $stamp" 'topic = "" # 折腾 / 随想 / 摘录' '+++' '' > "$note_path"
   open -a CotEditor "$note_path"
   printf '%s\n' "$note_path"
   exit 0
 fi
 
-printf '%s\n' "$text" >> "$note_path"
+printf '%s\n' '+++' "date = $stamp" '+++' '' "$text" > "$note_path"
 
 publish() {
   cd "$repo_dir" || return 1
