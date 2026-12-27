@@ -131,6 +131,7 @@ document.querySelectorAll('.post-content pre').forEach(function(pre) {
     });
   }
 
+  var header = document.querySelector('.site-header');
   var sidebar = document.querySelector('.toc-sidebar');
   var activeLink = null;
   var ticking = false;
@@ -159,7 +160,9 @@ document.querySelectorAll('.post-content pre').forEach(function(pre) {
 
   function updateActive() {
     ticking = false;
-    var threshold = 110;
+    var headerHeight = header ? header.getBoundingClientRect().height : 56;
+    var scrollPad = parseFloat(window.getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    var threshold = Math.max(headerHeight, scrollPad) + 32;
     var current = null;
     for (var i = 0; i < headings.length; i++) {
       if (headings[i].getBoundingClientRect().top <= threshold) {
