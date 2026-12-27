@@ -39,7 +39,7 @@ updated = 2026-12-03
 - 垃圾清理：Mole
 
 {{< details "曾经用过的软件" >}}
-- ChatGPT：离开 Gemini 后发现外面并没有下雨，画图的风格很好；原本觉得免费版够用，结果还是在 [2026 年 4 月开了会员](https://liangmouyin.com/blog/subscribe-to-openai-plus-2026/)，一直续订至今，十月有 Claude 后已取消订阅
-- Claude：2026 年 3 月开会员，发现对话非常够味，一点也不惯着我，还会提问引导我一步步找到答案；客户端的 Claude Code 挺好用，我用它重新设计了博客（五月曾被封号，[十月又重新开了回来](https://liangmouyin.com/blog/back-to-claude/)），十一月又弹出 KYC，干脆放弃
+- ChatGPT：离开 Gemini 后发现外面并没有下雨，画图的风格很好；原本觉得免费版够用，结果还是在 [2026 年 4 月开了会员](/blog/subscribe-to-openai-plus-2026/)，一直续订至今，十月有 Claude 后已取消订阅
+- Claude：2026 年 3 月开会员，发现对话非常够味，一点也不惯着我，还会提问引导我一步步找到答案；客户端的 Claude Code 挺好用，我用它重新设计了博客（五月曾被封号，[十月又重新开了回来](/blog/back-to-claude/)），十一月又弹出 KYC，干脆放弃
 - 语音：[Typeless](https://www.typeless.com/refer?code=C4Q5VJ4) — 语音识别足够准确，很适合提高语音写作效率（链接带有邀请码）。每周额度限制在 2000 词后我就已经放弃。
 {{< /details >}}

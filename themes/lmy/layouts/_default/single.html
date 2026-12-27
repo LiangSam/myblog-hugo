@@ -1,5 +1,6 @@
 {{ define "main" }}
-{{ if strings.Contains .TableOfContents "<li>" }}
+{{- $showTOC := and (ne .Params.toc false) (ge (len (findRE `<li>` .TableOfContents)) 2) -}}
+{{ if $showTOC }}
 <aside class="toc-sidebar" aria-labelledby="toc-sidebar-title">
   <div class="toc-inner">
     <div id="toc-sidebar-title" class="toc-title">目录</div>
@@ -40,7 +41,7 @@
     {{ end }}
   </div>
 
-  {{ if strings.Contains .TableOfContents "<li>" }}
+  {{ if $showTOC }}
   <details class="toc-mobile">
     <summary>目录</summary>
     {{ .TableOfContents | replaceRE `<nav id="TableOfContents">` `<nav aria-label="文章目录">` | safeHTML }}
@@ -98,7 +99,7 @@ document.querySelectorAll('.post-content pre').forEach(function(pre) {
 </script>
 {{ end }}
 
-{{ if strings.Contains .TableOfContents "<li>" }}
+{{ if $showTOC }}
 <script>
 (function(){
   var headings = document.querySelectorAll('.post-content h2, .post-content h3');
@@ -130,24 +131,69 @@ document.querySelectorAll('.post-content pre').forEach(function(pre) {
     });
   }
 
-  var observer = new IntersectionObserver(function(entries) {
-    entries.forEach(function(entry) {
-      if (entry.isIntersecting) {
-        links.forEach(function(l) {
-          l.classList.remove('toc-active');
-          l.removeAttribute('aria-current');
-        });
-        var id = entry.target.getAttribute('id');
-        var escId = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
-        var active = document.querySelector('.toc-inner a[href="#' + escId + '"]');
-        if (active) {
-          active.classList.add('toc-active');
-          active.setAttribute('aria-current', 'true');
+  var sidebar = document.querySelector('.toc-sidebar');
+  var activeLink = null;
+  var ticking = false;
+
+  function setActive(link) {
+    if (link === activeLink) return;
+    if (activeLink) {
+      activeLink.classList.remove('toc-active');
+      activeLink.removeAttribute('aria-current');
+    }
+    activeLink = link;
+    if (activeLink) {
+      activeLink.classList.add('toc-active');
+      activeLink.setAttribute('aria-current', 'true');
+      if (sidebar && sidebar.scrollHeight > sidebar.clientHeight) {
+        var top = activeLink.offsetTop;
+        var bottom = top + activeLink.offsetHeight;
+        if (top < sidebar.scrollTop + 24) {
+          sidebar.scrollTop = Math.max(0, top - 24);
+        } else if (bottom > sidebar.scrollTop + sidebar.clientHeight - 24) {
+          sidebar.scrollTop = bottom - sidebar.clientHeight + 24;
         }
       }
-    });
-  }, { rootMargin: '-10% 0px -80% 0px' });
-  headings.forEach(function(h) { observer.observe(h); });
+    }
+  }
+
+  function updateActive() {
+    ticking = false;
+    var threshold = 110;
+    var current = null;
+    for (var i = 0; i < headings.length; i++) {
+      if (headings[i].getBoundingClientRect().top <= threshold) {
+        current = headings[i];
+      } else {
+        break;
+      }
+    }
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 8 && headings.length) {
+      var last = headings[headings.length - 1];
+      if (last.getBoundingClientRect().top < window.innerHeight * 0.6) {
+        current = last;
+      }
+    }
+    if (!current) {
+      setActive(null);
+      return;
+    }
+    var id = current.getAttribute('id');
+    var escId = (window.CSS && CSS.escape) ? CSS.escape(id) : id;
+    var next = document.querySelector('.toc-inner a[href="#' + escId + '"]');
+    setActive(next);
+  }
+
+  function onScroll() {
+    if (!ticking) {
+      ticking = true;
+      window.requestAnimationFrame(updateActive);
+    }
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+  updateActive();
 })();
 </script>
 {{ end }}

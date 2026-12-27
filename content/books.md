@@ -9,11 +9,11 @@ dated_lists = true
 
 这里收着我写过的读书笔记，也有关于买书、阅读和电纸书的闲聊。
 
-- [记第一次买台版电子书兼如何去掉 Kobo 的 DRM](https://liangmouyin.com/blog/taiwan-ebook-drm/)
-- [2025年，为什么我还在用 Kindle？](https://liangmouyin.com/blog/still-using-kindle-2025/)
-- [为什么我说 Kindle 还能再用 8 年？](https://liangmouyin.com/blog/why-do-I-say-the-Kindle-can-still-last-another-8-years/)
-- [我是如何在闲鱼上，淘到一台近乎完美的二手 Kindle？](https://liangmouyin.com/blog/how-to-buy-second-hand-kindle/)
-- [为什么囤书的满足感，总是胜过阅读？](https://liangmouyin.com/blog/why-hoarding-books-feels-better-than-reading/)
+- [记第一次买台版电子书兼如何去掉 Kobo 的 DRM](/blog/taiwan-ebook-drm/)
+- [2025年，为什么我还在用 Kindle？](/blog/still-using-kindle-2025/)
+- [为什么我说 Kindle 还能再用 8 年？](/blog/why-do-I-say-the-Kindle-can-still-last-another-8-years/)
+- [我是如何在闲鱼上，淘到一台近乎完美的二手 Kindle？](/blog/how-to-buy-second-hand-kindle/)
+- [为什么囤书的满足感，总是胜过阅读？](/blog/why-hoarding-books-feels-better-than-reading/)
 - [我成了多抓鱼的搬运工](/blog/books-coming-full-circle/)
 - [旧书去，新书来](/blog/old-book-go-new-book-come/)
 - [半夜激情下单一本繁体电子书](/blog/impulse-bought-a-traditional-chinese-ebook/)
@@ -24,8 +24,8 @@ dated_lists = true
 下面按文章发布日期排列，日期不一定是读完那天。没读完的书会注明；点击书名可以读对应的文章。
 
 - 2026-10-09 [《长日将尽》](/blog/the-remains-of-the-day-review/) — [英]石黑一雄
-- 2026-09-16 [《13·67》](/blog/13-67-review) - 陈浩基
-- 2026-09-09 [《人生4千個禮拜》](/blog/four-thousand-weeks) - [英]Oliver Burkeman
+- 2026-09-16 [《13·67》](/blog/13-67-review/) — 陈浩基
+- 2026-09-09 [《人生4千個禮拜》](/blog/four-thousand-weeks/) — [英]Oliver Burkeman
 - 2026-06-05 [《失控的照护》](/blog/caregiving-out-of-control/) — 叶真中显
 - 2026-03-17 [《你想爲誰賺錢？》](/blog/sixty-yuan-lesson/) — 田內學
 - 2026-03-12 [《江城》](/blog/river-town/) — 何伟

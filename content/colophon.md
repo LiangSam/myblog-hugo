@@ -2,7 +2,7 @@
 title = "Colophon"
 slug = "colophon"
 created = 2026-12-03
-updated = 2026-12-13
+updated = 2026-12-27
 dated_lists = true
 +++
 
@@ -25,6 +25,7 @@ dated_lists = true
 
 ## 站点演进
 
+- 2026-12-27 打磨全站中文排版与纸墨质感：柔化靛青配色的纸白与大色块饱和度，去掉行内代码边框、引用块底色与表格竖线，调整小标题间距比例与全站中英自动间距；重做文章右侧目录轨道与滚动定位，优化深色模式代码块语法高亮与无图精选卡片，并将 [Sparks](/notes/) 正文字号对齐博文、改为眉题置顶展示。
 - 2026-12-13 将 [Sparks](/notes/) 移入顶部导航栏（[Now](/now/) 移至页脚），导航调整为 Blog / Sparks / Picks / About；重构 Sparks 为按月分组的无头像纸面流，新增主题筛选与列表页图片点击放大。
 - 2026-12-03 新增本 Colophon 页面，从 [About](/about/) 拆分出 [Uses](/uses/)，并加上[微信赞赏码](/about/#coffee)。
 - 2026-11-13 正式启用新笔名「梁三川」（[一不小心改了笔名](/blog/hello-liang-sanchuan/)）。

@@ -81,11 +81,14 @@ enableRobotsTXT = true
   dateFormat = "2006-01-02"
 
 # ============================================================
-# 代码高亮配置 (Markup)
+# 代码高亮与 Markdown 渲染配置 (Markup)
 # ============================================================
 [markup]
-[markup.highlight]
-    style = 'friendly'
+  [markup.goldmark]
+    [markup.goldmark.parser]
+      wrapStandAloneImageWithinParagraph = false
+  [markup.highlight]
+    noClasses = false
     lineNos = true
     lineNumbersInTable = false
     codeFences = true

@@ -12,17 +12,6 @@
   --ar-alt: color-mix(in srgb, var(--color-text-muted) 72%, var(--color-bg));
 }
 
-/* Keep native LMY link style (inherit text + 2px indigo underline + 3.5px offset), just lower underline opacity from 68% to 28% */
-.post-content-article a {
-  text-decoration-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
-}
-
-.post-content-article a:hover,
-.post-content-article a:focus-visible {
-  color: var(--color-accent);
-  text-decoration-color: var(--color-accent);
-}
-
 /* === 2×2 KPI Stat Grid === */
 .ar-kpi-grid {
   display: grid;
