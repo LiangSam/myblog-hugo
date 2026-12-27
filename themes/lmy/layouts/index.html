@@ -58,7 +58,7 @@
     {{ range $sparks }}
     <article class="spark-entry">
       <header class="spark-meta">
-        <a href="{{ .RelPermalink }}" class="spark-date" title="查看单条"><time datetime="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">{{ if eq (.Date.Format "2006") (now.Format "2006") }}<span class="spark-day">{{ .Date.Format "01-02" }}</span><span class="spark-time">{{ .Date.Format "15:04" }}</span>{{ else }}<span class="spark-day">{{ .Date.Format "2006-01-02" }}</span>{{ end }}</time></a>
+        <a href="{{ .RelPermalink }}" class="spark-date" title="查看单条"><time datetime="{{ .Date.Format "2006-01-02T15:04:05-07:00" }}">{{ .Date.Format "2006-01-02" }}</time></a>
         {{ with .Params.topic }}
         <span class="spark-topic">{{ . }}</span>
         {{ end }}

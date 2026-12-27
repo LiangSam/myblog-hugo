@@ -2051,32 +2051,16 @@ content { display: block; }
 .spark-date {
   color: var(--color-text-soft);
   font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   line-height: 1.35;
   text-decoration: none;
   transition: color 0.15s ease;
 }
-.spark-date time {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.35rem;
-}
-.spark-day {
-  font-size: 0.82rem;
-  font-weight: 500;
-}
-.spark-time {
-  font-size: 0.74rem;
-  color: var(--color-text-muted);
-  opacity: 0.82;
-}
 .spark-date:hover {
   color: var(--color-accent);
   text-decoration: none;
-}
-.spark-date:hover .spark-time {
-  color: var(--color-accent);
-  opacity: 1;
 }
 .spark-sep {
   opacity: 0.45;
