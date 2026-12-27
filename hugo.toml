@@ -43,7 +43,7 @@ enableRobotsTXT = true
 
   [[menu.main]]
     identifier = "blog"
-    name = "Blog"
+    name = "Archives"
     url = "/blog/"
     weight = 10    # 归档
 
