@@ -5,13 +5,11 @@
 {{ partial "style.html" . }}
 </head>
 <body class="site-wrapper">
-{{ if ne .Section "map" }}
 <a href="#main-content" class="skip-link visually-hidden">跳到正文</a>
 {{ partial "header.html" . }}
-{{ end }}
-<main id="main-content" tabindex="-1" class="{{ if .IsHome }}home-main{{ end }}{{ if eq .Section "map" }} map-main{{ end }}">
+<main id="main-content" tabindex="-1"{{ if .IsHome }} class="home-main"{{ end }}>
 {{ block "main" . }}{{ end }}
 </main>
-{{ if ne .Section "map" }}{{ partial "footer.html" . }}{{ end }}
+{{ partial "footer.html" . }}
 </body>
 </html>
