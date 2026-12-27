@@ -791,7 +791,66 @@ main[tabindex="-1"]:focus { outline: none; }
   color: var(--color-text);
   border-color: var(--color-text-muted);
 }
-.zoom-overlay.is-open ~ .zoom-close { opacity: 1; }
+.zoom-overlay.is-open ~ .zoom-close,
+.zoom-overlay.is-open ~ .zoom-nav,
+.zoom-overlay.is-open ~ .zoom-counter { opacity: 1; }
+.zoom-overlay.is-open ~ .zoom-nav:disabled { opacity: 0.28; }
+.zoom-nav {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 202;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 1.35rem;
+  line-height: 1;
+  opacity: 0;
+  transition: opacity 0.3s, color 0.15s, border-color 0.15s, background-color 0.15s;
+  cursor: pointer;
+}
+.zoom-nav:hover:not(:disabled) {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+  background: var(--color-bg);
+}
+.zoom-nav:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+.zoom-prev { left: 1rem; }
+.zoom-next { right: 1rem; }
+.zoom-counter {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 202;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+  opacity: 0;
+  transition: opacity 0.3s;
+  pointer-events: none;
+}
+@media (max-width: 680px) {
+  .zoom-prev { left: 0.5rem; }
+  .zoom-next { right: 0.5rem; }
+  .zoom-nav { width: 2rem; height: 2rem; font-size: 1.2rem; }
+}
 .zoom-overlay {
   position: fixed;
   inset: 0;
@@ -809,7 +868,7 @@ main[tabindex="-1"]:focus { outline: none; }
   margin: 0;
   border-radius: var(--radius);
   transform-origin: 0 0;
-  transition: transform 0.32s cubic-bezier(0.2, 0, 0.2, 1);
+  transition: transform 0.32s cubic-bezier(0.2, 0, 0.2, 1), clip-path 0.32s cubic-bezier(0.2, 0, 0.2, 1);
   cursor: zoom-out;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -820,6 +879,18 @@ main[tabindex="-1"]:focus { outline: none; }
 .gallery-wrap {
   margin: 1.5rem 0;
 }
+.gallery-wrap:last-child {
+  margin-bottom: 0;
+}
+.spark-body .gallery-wrap {
+  margin: 0.95rem 0;
+}
+.spark-body .gallery-wrap:first-child {
+  margin-top: 0;
+}
+.spark-body .gallery-wrap:last-child {
+  margin-bottom: 0;
+}
 .gallery-track {
   display: flex;
   align-items: flex-start;
@@ -829,14 +900,37 @@ main[tabindex="-1"]:focus { outline: none; }
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
   padding-bottom: 2px;
+  border-radius: var(--radius);
 }
 .gallery-track::-webkit-scrollbar { display: none; }
 .gallery-track > p { display: contents; }
-.gallery-track figure {
+.gallery-track figure,
+.post-content .gallery-track figure,
+.spark-body .gallery-track figure {
   flex: 0 0 auto;
   max-width: 84%;
   scroll-snap-align: start;
   margin: 0;
+}
+/* 只有两张图时，桌面端按各自宽高比等高并排（不裁切、顶底齐平、不用横滑控制条） */
+@media (min-width: 681px) {
+  .gallery-track > p:empty { display: none; }
+  .gallery-track:has(figure:nth-of-type(2)):not(:has(figure:nth-of-type(3))) {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .gallery-track:has(figure:nth-of-type(2)):not(:has(figure:nth-of-type(3))) figure {
+    flex: var(--ar, 1) 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+  .gallery-track:has(figure:nth-of-type(2)):not(:has(figure:nth-of-type(3))) img {
+    width: 100%;
+    height: auto;
+  }
 }
 .gallery-track img {
   height: clamp(240px, 58vw, 310px);
@@ -858,7 +952,7 @@ main[tabindex="-1"]:focus { outline: none; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 0.6rem;
+  margin-top: 0.55rem;
 }
 .gallery-controls[hidden] { display: none; }
 .gallery-status {

@@ -22,6 +22,17 @@
       return;
     }
 
+    // 只有两张图时，按各自原始宽高比分配 flex 权重，让桌面端等高不裁切、顶底齐平
+    function syncPairRatios() {
+      if (total !== 2) return;
+      items.forEach(function (el) {
+        var img = el.tagName === 'IMG' ? el : el.querySelector('img');
+        if (img && img.naturalWidth && img.naturalHeight) {
+          el.style.setProperty('--ar', (img.naturalWidth / img.naturalHeight).toFixed(4));
+        }
+      });
+    }
+
     function currentIndex() {
       var left = track.scrollLeft;
       var best = 0;
@@ -83,9 +94,13 @@
 
     window.addEventListener('resize', sync);
     track.querySelectorAll('img').forEach(function (img) {
-      if (!img.complete) img.addEventListener('load', sync, { once: true });
+      if (!img.complete) img.addEventListener('load', function () {
+        syncPairRatios();
+        sync();
+      }, { once: true });
     });
 
+    syncPairRatios();
     sync();
   });
 })();
