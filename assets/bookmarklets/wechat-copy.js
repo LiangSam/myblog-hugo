@@ -218,7 +218,33 @@
     const style = inlineStyle(node, computed);
     if (style) copy.style.cssText = style;
     const pre = inPre || node.tagName === "PRE";
-    return renderChildren(node, copy, pre, inCode || pre || node.tagName === "CODE");
+    renderChildren(node, copy, pre, inCode || pre || node.tagName === "CODE");
+    /* 公众号粘贴时，li 里直接放行内标签（如 strong）接正文会被拆成两段；包进 section 可防换行。 */
+    if (node.tagName === "LI") {
+      const wrapInline = (nodes) => {
+        if (!nodes.some((n) => n.nodeType !== 3 || n.textContent.trim())) return null;
+        const inner = document.createElement("section");
+        inner.style.cssText = `margin:0;padding:0;color:${computed.color};font-size:${computed.fontSize};line-height:${computed.lineHeight}`;
+        nodes.forEach((n) => inner.appendChild(n));
+        return inner;
+      };
+      const rebuilt = document.createDocumentFragment();
+      let buf = [];
+      Array.from(copy.childNodes).forEach((child) => {
+        if (child.nodeType === 1 && blockTags.has(child.tagName)) {
+          const wrapped = wrapInline(buf);
+          if (wrapped) rebuilt.appendChild(wrapped);
+          buf = [];
+          rebuilt.appendChild(child);
+        } else {
+          buf.push(child);
+        }
+      });
+      const tail = wrapInline(buf);
+      if (tail) rebuilt.appendChild(tail);
+      copy.appendChild(rebuilt);
+    }
+    return copy;
   };
 
   /* 正文放进一个只有公众号样式的隐藏 iframe 里取值，博客样式和深浅色都不会混进来。 */
